@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulasi Berangkat Sekolah Krisna</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Nunito', sans-serif; }
+    
+    /* Animasi Jalan */
+    @keyframes walk { 
+      0%, 100% { transform: translateY(0) rotate(-2deg); } 
+      50% { transform: translateY(-8px) rotate(2deg); } 
+    }
+    @keyframes walkFast { 
+      0%, 100% { transform: translateY(0) rotate(-4deg); } 
+      50% { transform: translateY(-12px) rotate(4deg); } 
+    }
+    @keyframes rain { 
+      0% { transform: translateY(-100%); opacity: 1; } 
+      100% { transform: translateY(400%); opacity: 0.3; } 
+    }
+    
+    .walking { animation: walk 0.5s ease-in-out infinite; }
+    .walking-fast { animation: walkFast 0.3s ease-in-out infinite; }
+    .raindrop { position: absolute; animation: rain 1s linear infinite; }
+
+    /* --- Desain Karakter Krisna Baru --- */
+    .krisna-container {
+      width: 40px;
+      height: 65px;
+      position: relative;
+    }
+
+    /* Rambut & Kepala */
+    .hair { width: 20px; height: 10px; background: #222; border-radius: 10px 10px 0 0; margin: 0 auto; position: relative; top: 2px; z-index: 3; }
+    .head { 
+      width: 18px; height: 18px; background: #ffdbac; border-radius: 50%; margin: 0 auto; position: relative; z-index: 2; 
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    /* Panca Indera */
+    .eyes { display: flex; gap: 4px; margin-top: 2px; }
+    .eye { width: 2px; height: 2px; background: #333; border-radius: 50%; }
+    .mouth { width: 4px; height: 1px; background: #a55; margin-top: 3px; }
+
+    /* Tubuh & Tas Ransel */
+    .torso-wrapper { position: relative; width: 30px; margin: -2px auto 0; }
+    .backpack { 
+      position: absolute; width: 14px; height: 18px; background: #5d4037; 
+      left: -6px; top: 2px; border-radius: 4px; border: 1px solid #3e2723; z-index: 1;
+    }
+    .shirt { width: 22px; height: 18px; background: white; margin: 0 auto; border-radius: 4px 4px 0 0; border: 1px solid #ddd; position: relative; z-index: 2; }
+    
+    /* Tangan */
+    .arm { position: absolute; width: 6px; height: 14px; background: white; border-radius: 3px; border: 0.5px solid #ddd; top: 2px; }
+    .arm.left { left: 0px; transform: rotate(15deg); }
+    .arm.right { right: 0px; transform: rotate(-15deg); z-index: 3; }
+
+    /* Celana & Sepatu */
+    .pants { width: 22px; height: 12px; background: #1e40af; margin: 0 auto; border-radius: 0 0 4px 4px; position: relative; z-index: 2; }
+    .shoes { display: flex; justify-content: space-between; width: 24px; margin: -2px auto 0; }
+    .shoe { width: 10px; height: 6px; background: #111; border-radius: 2px; }
+  </style>
+</head>
+<body class="h-full bg-slate-50">
+  <div id="app-container" class="max-w-4xl mx-auto p-4">
+    
+    <div class="text-center mb-6">
+      <h1 class="text-3xl font-extrabold text-indigo-900">🎒 Simulasi Berangkat Sekolah</h1>
+      <p class="text-indigo-600 font-bold">Siswa: Krisna | Tujuan: SMP PERMATA INDAH</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div class="bg-white p-4 rounded-2xl shadow-lg border border-indigo-100">
+        <div class="text-center">
+          <p class="text-gray-500 text-sm">Peluang Hujan</p>
+          <p id="rain-percentage" class="text-4xl font-black text-indigo-600">30%</p>
+          <div id="weather-icon" class="text-6xl my-2">⛅</div>
+          <p id="weather-status" class="font-bold text-gray-700">Cerah Berawan</p>
+        </div>
+        <input type="range" id="rain-slider" min="0" max="100" value="30" class="w-full mt-4 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+      </div>
+
+      <div class="md:col-span-2 bg-white rounded-2xl shadow-lg overflow-hidden border border-indigo-100">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-indigo-600 text-white text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3">Peluang</th>
+              <th class="px-4 py-3 text-center">Jarak</th>
+              <th class="px-4 py-3 text-center">Durasi</th>
+              <th class="px-4 py-3 text-center">Berangkat</th>
+            </tr>
+          </thead>
+          <tbody id="schedule-table-body" class="text-gray-700">
+            <tr data-range="0-60" class="border-b">
+              <td class="px-4 py-2 font-bold">0 - 60%</td>
+              <td class="px-4 py-2 text-center">1 km</td>
+              <td class="px-4 py-2 text-center text-blue-600 font-bold">12 Menit</td>
+              <td class="px-4 py-2 text-center font-black">06:48</td>
+            </tr>
+            <tr data-range="61-70" class="border-b">
+              <td class="px-4 py-2 font-bold">61 - 70%</td>
+              <td class="px-4 py-2 text-center">1 km</td>
+              <td class="px-4 py-2 text-center text-orange-600 font-bold">7 Menit</td>
+              <td class="px-4 py-2 text-center font-black">06:53</td>
+            </tr>
+            <tr data-range="71-80" class="border-b">
+              <td class="px-4 py-2 font-bold">71 - 80%</td>
+              <td class="px-4 py-2 text-center">1 km</td>
+              <td class="px-4 py-2 text-center text-red-500 font-bold">6 Menit</td>
+              <td class="px-4 py-2 text-center font-black">06:54</td>
+            </tr>
+            <tr data-range="81-90" class="border-b">
+              <td class="px-4 py-2 font-bold">81 - 90%</td>
+              <td class="px-4 py-2 text-center">1 km</td>
+              <td class="px-4 py-2 text-center text-red-600 font-bold">5 Menit</td>
+              <td class="px-4 py-2 text-center font-black">06:55</td>
+            </tr>
+            <tr data-range="91-100" class="border-b">
+              <td class="px-4 py-2 font-bold">91 - 100%</td>
+              <td class="px-4 py-2 text-center">1 km</td>
+              <td class="px-4 py-2 text-center text-purple-700 font-bold">4 Menit</td>
+              <td class="px-4 py-2 text-center font-black">06:56</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="bg-indigo-50 p-2 text-center">
+            <p id="tips-text" class="text-xs font-bold text-indigo-800">💡 Jam Masuk: 07:00</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="scene-container" class="relative w-full h-64 bg-sky-300 rounded-3xl overflow-hidden shadow-2xl border-4 border-white mb-6">
+      <div id="sky" class="absolute inset-0 transition-colors duration-1000 bg-gradient-to-b from-sky-400 to-sky-200"></div>
+      <div id="rain-container" class="absolute inset-0 pointer-events-none"></div>
+      
+      <div class="absolute bottom-0 w-full h-16 bg-slate-700 border-t-4 border-slate-600">
+        <div class="flex justify-around mt-6">
+          <div class="w-12 h-2 bg-yellow-400 opacity-40"></div>
+          <div class="w-12 h-2 bg-yellow-400 opacity-40"></div>
+          <div class="w-12 h-2 bg-yellow-400 opacity-40"></div>
+        </div>
+      </div>
+
+      <div class="absolute left-6 bottom-16 text-4xl">🏠</div>
+      <div class="absolute right-6 bottom-16 text-5xl">🏫</div>
+      <div class="absolute right-20 bottom-24 text-xs font-bold text-indigo-900 bg-white/70 px-1 rounded">SMP PERMATA INDAH</div>
+
+      <div id="student" class="absolute bottom-12 left-10 transition-all duration-100">
+        <div id="student-sprite" class="relative flex flex-col items-center">
+          <span id="umbrella" class="absolute -top-10 left-0 hidden text-3xl z-50">☂️</span>
+          
+          <div class="krisna-container">
+            <div class="hair"></div>
+            <div class="head">
+              <div class="eyes">
+                <div class="eye"></div>
+                <div class="eye"></div>
+              </div>
+              <div class="mouth"></div>
+            </div>
+            <div class="torso-wrapper">
+              <div class="backpack"></div>
+              <div class="arm left"></div>
+              <div class="shirt"></div>
+              <div class="arm right"></div>
+            </div>
+            <div class="pants"></div>
+            <div class="shoes">
+              <div class="shoe"></div>
+              <div class="shoe"></div>
+            </div>
+          </div>
+
+        </div>
+        <p class="text-[10px] font-bold text-center bg-white/90 rounded px-1 mt-1">Krisna</p>
+      </div>
+    </div>
+
+    <div class="flex justify-center gap-4">
+      <button id="start-btn" class="bg-emerald-500 hover:bg-emerald-600 text-white font-black py-4 px-12 rounded-2xl shadow-xl transition-all active:scale-95">BERANGKAT!</button>
+      <button id="reset-btn" class="bg-slate-500 hover:bg-slate-600 text-white font-bold py-4 px-8 rounded-2xl shadow-lg transition-all active:scale-95">RESET</button>
+    </div>
+  </div>
+
+  <script>
+    const rainSlider = document.getElementById('rain-slider');
+    const rainText = document.getElementById('rain-percentage');
+    const weatherIcon = document.getElementById('weather-icon');
+    const weatherStatus = document.getElementById('weather-status');
+    const tipsText = document.getElementById('tips-text');
+    const sky = document.getElementById('sky');
+    const rainContainer = document.getElementById('rain-container');
+    const umbrella = document.getElementById('umbrella');
+    const student = document.getElementById('student');
+    const studentSprite = document.getElementById('student-sprite');
+
+    let isWalking = false;
+    let pos = 40; 
+    let walkInterval;
+
+    function updateWeather() {
+      const v = parseInt(rainSlider.value);
+      rainText.textContent = v + '%';
+      rainContainer.innerHTML = '';
+      
+      document.querySelectorAll('tr').forEach(tr => tr.classList.remove('bg-indigo-100'));
+      
+      if (v <= 60) {
+          weatherIcon.textContent = v <= 30 ? "☀️" : "⛅";
+          weatherStatus.textContent = v <= 30 ? "Cerah" : "Berawan";
+          sky.className = "absolute inset-0 bg-gradient-to-b from-sky-400 to-sky-200";
+          umbrella.classList.add('hidden');
+          tipsText.textContent = "💡 Jarak 1km ke SMP PERMATA INDAH. Jalan santai 12 menit.";
+          document.querySelector('[data-range="0-60"]').classList.add('bg-indigo-100');
+      } 
+      else if (v <= 70) {
+          weatherStatus.textContent = "Hujan Ringan";
+          weatherIcon.textContent = "🌧️";
+          sky.className = "absolute inset-0 bg-gradient-to-b from-blue-400 to-blue-300";
+          umbrella.classList.remove('hidden');
+          tipsText.textContent = "💡 Peluang 70%: Waktu 7 menit. Pakai payung!";
+          createRain(15);
+          document.querySelector('[data-range="61-70"]').classList.add('bg-indigo-100');
+      } 
+      else if (v <= 80) {
+          weatherStatus.textContent = "Hujan";
+          weatherIcon.textContent = "🌧️";
+          sky.className = "absolute inset-0 bg-gradient-to-b from-blue-500 to-slate-400";
+          umbrella.classList.remove('hidden');
+          tipsText.textContent = "💡 Peluang 80%: Waktu 6 menit. Lari kecil!";
+          createRain(30);
+          document.querySelector('[data-range="71-80"]').classList.add('bg-indigo-100');
+      }
+      else if (v <= 90) {
+          weatherStatus.textContent = "Hujan Lebat";
+          weatherIcon.textContent = "⛈️";
+          sky.className = "absolute inset-0 bg-gradient-to-b from-slate-600 to-slate-500";
+          umbrella.classList.remove('hidden');
+          tipsText.textContent = "💡 Peluang 90%: Waktu 5 menit. Ayo cepat!";
+          createRain(50);
+          document.querySelector('[data-range="81-90"]').classList.add('bg-indigo-100');
+      }
+      else {
+          weatherStatus.textContent = "Badai";
+          weatherIcon.textContent = "🌪️";
+          sky.className = "absolute inset-0 bg-gradient-to-b from-slate-800 to-slate-700";
+          umbrella.classList.remove('hidden');
+          tipsText.textContent = "💡 Peluang 100%: Waktu 4 menit. SPRINT!";
+          createRain(80);
+          document.querySelector('[data-range="91-100"]').classList.add('bg-indigo-100');
+      }
+    }
+
+    function createRain(num) {
+        for(let i=0; i<num; i++) {
+            const drop = document.createElement('div');
+            drop.className = 'raindrop w-0.5 h-4 bg-blue-100';
+            drop.style.left = Math.random() * 100 + '%';
+            drop.style.animationDuration = (Math.random() * 0.5 + 0.5) + 's';
+            rainContainer.appendChild(drop);
+        }
+    }
+
+    function startWalking() {
+      if (isWalking) return;
+      isWalking = true;
+      const v = parseInt(rainSlider.value);
+      
+      let speed;
+      if (v <= 60) speed = 5;
+      else if (v <= 70) speed = 9;
+      else if (v <= 80) speed = 12;
+      else if (v <= 90) speed = 15;
+      else speed = 20;
+
+      studentSprite.classList.add(v > 70 ? 'walking-fast' : 'walking');
+      const target = document.getElementById('scene-container').offsetWidth - 100;
+
+      walkInterval = setInterval(() => {
+        pos += speed;
+        student.style.left = pos + 'px';
+
+        if (pos >= target) {
+          clearInterval(walkInterval);
+          isWalking = false;
+          studentSprite.classList.remove('walking', 'walking-fast');
+          alert("Selamat! Krisna telah sampai di SMP PERMATA INDAH.");
+        }
+      }, 100);
+    }
+
+    function reset() {
+      clearInterval(walkInterval);
+      isWalking = false;
+      pos = 40;
+      student.style.left = '40px';
+      studentSprite.classList.remove('walking', 'walking-fast');
+      updateWeather();
+    }
+
+    rainSlider.addEventListener('input', () => {
+        updateWeather();
+        reset();
+    });
+    
+    document.getElementById('start-btn').addEventListener('click', startWalking);
+    document.getElementById('reset-btn').addEventListener('click', reset);
+
+    updateWeather();
+  </script>
+</body>
+</html>
